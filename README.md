@@ -1,70 +1,57 @@
 # MeslekLab
 
-MeslekLab, mesleki ve teknik lise öğrencilerinin konuları yalnızca okuyarak değil; **deneyerek, değiştirerek ve sonucu gözlemleyerek** öğrenmesi için tasarlanan interaktif bir öğrenme laboratuvarıdır.
+Mesleki ve teknik eğitim için geliştirilen etkileşimli sanal laboratuvar platformu. Öğrencilerin teknik kavramları deney, problem çözme ve uygulamalı görevler aracılığıyla öğrenmesini amaçlar.
 
-Bu depo MeslekLab'ın ana uygulamasıdır. İlk aşamada Bilişim Teknolojileri ve Elektrik-Elektronik Teknolojisi alanlarının sayfa/rota altyapısı hazırlanmıştır. Laboratuvarlar daha sonra tek tek gerçek simülasyon ve playground modülleriyle geliştirilecektir.
+**[Uygulamayı keşfet](https://bzydnli.github.io/mesleklab/)**
 
-## Alanlar
+## Aktif laboratuvarlar
 
-### 💻 Bilişim Teknolojileri
+| Laboratuvar | Öğrenme deneyimi |
+| --- | --- |
+| Algoritma | Bir teslimat robotunun adımlarını tasarlama; sıralama, karar verme, tekrar ve problem çözme. |
+| Programlama | Dijital Ürün Stüdyosu'nda gerçek JavaScript koduyla bir bilet uygulaması geliştirme ve test etme. |
+| Ağ | Sanal ağ cihazlarını bağlama, IP ve ağ geçidi ayarlarını yapılandırma, ping ile bağlantıyı kontrol etme ve serbest ağ kurma. |
 
-- Algoritma Laboratuvarı
-- Programlama Laboratuvarı
-- Ağ Laboratuvarı
-- Yapay Zekâ & ML
-- Bilgisayar Donanımı
+## Geliştirme kapsamı
 
-### ⚡ Elektrik-Elektronik
+Platformun mevcut sürümü Bilişim Teknolojileri ve Elektrik-Elektronik alanları için modüler bir laboratuvar yapısı sunmaktadır.
 
-- Temel Devreler
-- Ölçü Aletleri
-- Elektronik Elemanlar
-- Osiloskop
-- Sensörler
-- Mikrodenetleyici
-- PLC / Otomasyon
+- **Bilişim Teknolojileri:** Yapay zekâ ve makine öğrenmesi, bilgisayar donanımı.
+- **Elektrik-Elektronik:** Temel devreler, ölçü aletleri, elektronik elemanlar, osiloskop, sensörler, mikrodenetleyici, PLC ve otomasyon.
 
-## Teknoloji
+Bu başlıklar planlanan modüllerdir; etkileşimli simülasyonları henüz tamamlanmamıştır.
 
-- React
-- TypeScript
-- Vite
-- React Router
+## Öğrenme yaklaşımı
 
-## Yerelde çalıştırma
+Laboratuvarlar, kavramı tanımadan uygulamaya ve sonucu değerlendirmeye uzanan bir öğrenme akışı üzerine kuruludur. Öğrenci bir problemi ele alır, sistem üzerinde değişiklik yapar, sonucu gözlemler ve çözümünü geliştirir.
 
-Bilgisayarında Node.js kurulu olmalıdır.
+## Teknik yapı
+
+React, TypeScript, Vite ve React Router ile geliştirilen uygulama, ortak arayüz bileşenleri ve merkezi laboratuvar tanımları kullanır. Bu yapı yeni modüllerin mevcut gezinme ve görsel tasarım sistemine eklenmesini kolaylaştırır.
+
+| Dizin / dosya | İşlev |
+| --- | --- |
+| `src/components/` | Ortak arayüz ve etkileşimli laboratuvar bileşenleri |
+| `src/data/labs.ts` | Alanlar, laboratuvarlar ve öğrenme hedefleri |
+| `src/pages/` | Ana sayfa, alan ve laboratuvar ekranları |
+| `src/App.tsx` | Sayfa yönlendirme |
+| `src/types.ts` | Veri tipleri |
+
+## Yerel geliştirme
+
+Node.js kurulu bir ortamda:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Ardından terminalde gösterilen yerel adresi tarayıcıda aç.
+Üretim derlemesi:
 
-## Proje yapısı
-
-```text
-src/
-├── components/       # Ortak arayüz bileşenleri
-├── data/             # Alan ve laboratuvar tanımları
-├── pages/            # Ana sayfa, alan ve laboratuvar sayfaları
-├── App.tsx           # Rotalar
-├── main.tsx          # Uygulama başlangıcı
-├── styles.css        # Ortak tasarım sistemi
-└── types.ts          # TypeScript tipleri
+```bash
+npm run build
 ```
-
-Laboratuvarların menü bilgileri `src/data/labs.ts` içerisinde merkezi olarak tutulur. Yeni bir laboratuvar eklemek için uygulamanın farklı yerlerinde aynı kartları ve rotaları tekrar tekrar yazmak yerine bu veri yapısı genişletilir.
-
-## Geliştirme yaklaşımı
-
-Her laboratuvar aynı öğretme döngüsünü hedefler:
-
-**Bu nedir? → Neden kullanıyoruz? → Sen değiştir → Ne oldu? → Neden böyle oldu? → Mini görev → Gerçek hayat bağlantısı**
-
-İlk gerçek modül adayı: **Temel Devreler Laboratuvarı**.
 
 ## Yayınlama
 
-`.github/workflows/deploy-pages.yml` dosyası `main` dalına yapılan her push sonrasında uygulamayı GitHub Pages için derleyecek şekilde hazırlanmıştır. Vite taban yolu `/mesleklab/` olarak ayarlanmıştır.
+Uygulama, GitHub Actions ile derlenerek GitHub Pages üzerinden yayınlanır. Vite taban yolu `/mesleklab/` olarak yapılandırılmıştır.
