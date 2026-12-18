@@ -79,8 +79,8 @@ export const labs: LabDefinition[] = [
   {
     id: 'sensorler', areaId: 'elektrik-elektronik', title: 'Sensörler Laboratuvarı', shortTitle: 'Sensörler', icon: '🌡️',
     description: 'Üretim hattındaki hataları keşfet, sensörleri deneyerek seç ve kalite kontrol sistemi kur.', grade: '11. sınıf', status: 'ready', path: '/elektrik-elektronik/sensorler',
-    topics: ['Endüktif', 'Kapasitif', 'Optik', 'Algılama mesafesi', 'Dijital sinyal'],
-    outcomes: ['Malzemeye göre sensör seçme', 'Algılama mesafesini ölçme', 'Çoklu sensörle kalite kontrol kurma'],
+    topics: ['Endüktif ve K-faktör', 'Kapasitif', 'Optik', 'Algılama mesafesi ve tolerans', 'Hassasiyet', 'PLC girişleri'],
+    outcomes: ['Sensörlerin fiziksel çalışma prensiplerini karşılaştırma', 'Malzemeye göre algılama mesafesini ölçme ve düzeltme katsayısını yorumlama', 'Güvenli montaj mesafesi ve hassasiyet ayarlama', 'Çoklu sensörle kalite kontrol kurma ve test etme'],
   },
   {
     id: 'mikrodenetleyici', areaId: 'elektrik-elektronik', title: 'Mikrodenetleyici Laboratuvarı', shortTitle: 'Mikrodenetleyici', icon: '🧠',
@@ -99,3 +99,4 @@ export const labs: LabDefinition[] = [
 export const labsByArea = (areaId: AreaDefinition['id']) => labs.filter((lab) => lab.areaId === areaId)
 export const getArea = (areaId: string) => areas.find((area) => area.id === areaId)
 export const getLab = (areaId: string, labId: string) => labs.find((lab) => lab.areaId === areaId && lab.id === labId)
+

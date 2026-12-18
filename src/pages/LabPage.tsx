@@ -21,7 +21,7 @@ export function LabPage() {
   const isInteractiveLab = isSensorLab || isDeliveryWorld || isProductStudio || isNetworkPlayground
 
   return (
-    <div className="page-width lab-page">
+    <div className={`page-width lab-page ${isSensorLab ? 'sensor-page' : ''}`}>
       <div className="breadcrumbs">
         <Link to="/">MeslekLab</Link><span>/</span><Link to={area.path}>{area.title}</Link><span>/</span><span>{lab.shortTitle}</span>
       </div>
@@ -92,3 +92,4 @@ export function LabPage() {
     </div>
   )
 }
+
