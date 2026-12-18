@@ -78,9 +78,9 @@ export const labs: LabDefinition[] = [
   },
   {
     id: 'sensorler', areaId: 'elektrik-elektronik', title: 'Sensörler Laboratuvarı', shortTitle: 'Sensörler', icon: '🌡️',
-    description: 'Sıcaklık, ışık ve diğer fiziksel değişkenleri sensör çıktısına dönüştürerek gözlemle.', grade: '10–11. sınıf', status: 'planned', path: '/elektrik-elektronik/sensorler',
-    topics: ['Sıcaklık', 'Işık', 'Basınç', 'Analog sinyal', 'Dijital sinyal'],
-    outcomes: ['Sensör türünü seçme', 'Giriş-çıkış ilişkisini yorumlama', 'Eşik tabanlı kontrol kurma'],
+    description: 'Üretim hattındaki hataları keşfet, sensörleri deneyerek seç ve kalite kontrol sistemi kur.', grade: '11. sınıf', status: 'ready', path: '/elektrik-elektronik/sensorler',
+    topics: ['Endüktif', 'Kapasitif', 'Optik', 'Algılama mesafesi', 'Dijital sinyal'],
+    outcomes: ['Malzemeye göre sensör seçme', 'Algılama mesafesini ölçme', 'Çoklu sensörle kalite kontrol kurma'],
   },
   {
     id: 'mikrodenetleyici', areaId: 'elektrik-elektronik', title: 'Mikrodenetleyici Laboratuvarı', shortTitle: 'Mikrodenetleyici', icon: '🧠',

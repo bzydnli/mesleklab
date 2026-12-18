@@ -5,6 +5,8 @@ import { DeliveryWorld } from '../components/algorithm/DeliveryWorld'
 import { ProductStudio } from '../components/programming/ProductStudio'
 import { NetworkPlayground } from '../components/network/NetworkPlayground'
 
+import { SensorLab } from '../components/sensors/SensorLab'
+
 export function LabPage() {
   const { areaId = '', labId = '' } = useParams()
   const area = getArea(areaId)
@@ -15,7 +17,8 @@ export function LabPage() {
   const isDeliveryWorld = areaId === 'bilisim' && labId === 'algoritma'
   const isProductStudio = areaId === 'bilisim' && labId === 'programlama'
   const isNetworkPlayground = areaId === 'bilisim' && labId === 'ag'
-  const isInteractiveLab = isDeliveryWorld || isProductStudio || isNetworkPlayground
+  const isSensorLab = areaId === 'elektrik-elektronik' && labId === 'sensorler'
+  const isInteractiveLab = isSensorLab || isDeliveryWorld || isProductStudio || isNetworkPlayground
 
   return (
     <div className="page-width lab-page">
@@ -32,7 +35,7 @@ export function LabPage() {
         </div>
       </section>
 
-      <div className={`lab-layout ${isDeliveryWorld ? 'algorithm-layout' : isProductStudio ? 'studio-layout' : isNetworkPlayground ? 'network-layout' : ''}`}>
+      <div className={`lab-layout ${isDeliveryWorld ? 'algorithm-layout' : isProductStudio ? 'studio-layout' : isNetworkPlayground || isSensorLab ? 'network-layout' : ''}`}>
         <section className="lab-main-panel">
           {isDeliveryWorld ? (
             <DeliveryWorld />
@@ -40,6 +43,8 @@ export function LabPage() {
             <ProductStudio />
           ) : isNetworkPlayground ? (
             <NetworkPlayground />
+          ) : isSensorLab ? (
+            <SensorLab />
           ) : (
             <div className="placeholder-stage">
               <div className="placeholder-toolbar">
