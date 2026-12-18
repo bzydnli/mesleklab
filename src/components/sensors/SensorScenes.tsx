@@ -76,15 +76,14 @@ export function QualityScene({b,setup,station=-1}:{b:Bottle;setup:QualitySetup;s
    <rect width="1000" height="363" fill="#071523" opacity=".18"/>
    {xs.map((x,i)=><g key={i}>
     <rect x={x-147} y="14" width="294" height="332" rx="10" fill="#0d1d2c" fillOpacity=".55" stroke={station===i?'#69adff':'#3d5c7c'} strokeWidth={station===i?2.5:1.2}/>
-    <rect x={x-126} y="26" width="252" height="35" rx="7" fill="#081522"/>
-    <text x={x-110} y="49" fontSize="19" fill="#eff7ff" fontWeight="700">{['Şişe var mı?','Doluluk ≥ %80?','Kapak var mı?'][i]}</text>
-    <Lamp x={x+107} y={43} on={[r.presence,r.full,r.lid][i]}/>
+    
     <rect x={x-128} y="274" width="256" height="13" rx="4" fill="url(#bevel)"/>
     <BottleShape b={b} x={x} y={184}/>
    </g>)}
-   <g><rect x="42" y="177" width="53" height="45" rx="5" fill="url(#case)" stroke="#597d9d"/><rect x="82" y="184" width="12" height="29" rx="3" fill="#a84427"/><rect x="275" y="175" width="25" height="49" rx="3" fill="url(#mesh)" stroke="#c2d7e7" strokeWidth="2"/><path d="M94 199H275" stroke="#f97d5f" strokeWidth={r.presence?1.8:3.2} opacity={r.presence?.45:.95} strokeDasharray={r.presence?'5 3':undefined}/><circle cx="65" cy="189" r="4" fill={r.presence?'#63efc5':'#af7340'}/></g>
-   <g transform={'translate(0 '+y+')'}><rect x="392" y="-17" width="61" height="34" rx="5" fill="url(#metal)" stroke="#65869c"/><rect x="443" y="-17" width="14" height="34" rx="4" fill="url(#gold)"/><path d="M457-11q26 11 0 22M457-18q42 18 0 36" stroke={r.full?'#70ffd8':'#80b6e8'} fill="none" strokeWidth="2" opacity={r.full?.9:.5}/><path d="M463 0H604" stroke="#ffcf67" strokeWidth="2" strokeDasharray="7 4"/><text x="571" y="-6" fontSize="15" fill="#ffe5a5">%{setup.height}</text></g>
-   <g transform={'translate(815 '+(91-setup.capGap*2.2)+') scale(.46)'}><use href={setup.lid==='capacitive'?'#probe-c':'#probe-i'} opacity={setup.lid==='none'?.35:1}/><path d="M-20 0H20L36 40H-36Z" fill="url(#field)"/></g>
+   {setup.opt==='inductive'?<g transform="translate(104 199) rotate(-90) scale(.48)"><use href="#probe-i"/><path d="M-18 0H18L36 45H-36Z" fill="url(#field)"/></g>:<g><rect x="42" y="177" width="53" height="45" rx="5" fill="url(#case)" stroke="#597d9d"/><rect x="82" y="184" width="12" height="29" rx="3" fill={setup.opt==='clear'?'#da644a':'#a84427'}/><rect x="275" y="175" width="25" height="49" rx="3" fill="url(#mesh)" stroke="#c2d7e7" strokeWidth="2"/><path d="M94 199H275" stroke="#f97d5f" strokeWidth={r.presence?1.8:3.2} opacity={r.presence?.45:.95} strokeDasharray={r.presence?'5 3':undefined}/><circle cx="65" cy="189" r="4" fill={r.presence?'#63efc5':'#af7340'}/></g>}
+   <g transform={'translate(0 '+y+')'}>{setup.level!=='none'&&<><g transform="translate(457 0) rotate(-90) scale(.37)"><use href={setup.level==='inductive'?'#probe-i':'#probe-c'}/></g><path d="M457-11q26 11 0 22M457-18q42 18 0 36" stroke={r.full?'#70ffd8':'#80b6e8'} fill="none" strokeWidth="2" opacity={r.full?.9:.5}/></>}<path d="M463 0H604" stroke="#ffcf67" strokeWidth="2" strokeDasharray="7 4"/><text x="571" y="-6" fontSize="15" fill="#ffe5a5">%{setup.height}</text></g>
+   {setup.lid!=='none'&&<g transform={'translate(815 '+(91-setup.capGap*2.2)+') scale(.28 .22)'}><use href={setup.lid==='capacitive'?'#probe-c':'#probe-i'}/><path d="M-20 0H20L36 40H-36Z" fill="url(#field)"/></g>}
+   {xs.map((x,i)=><g key={i}><rect x={x-126} y="26" width="252" height="35" rx="7" fill="#081522"/><text x={x-110} y="49" fontSize="19" fill="#eff7ff" fontWeight="700">{['Şişe var mı?','Doluluk ≥ %80?','Kapak var mı?'][i]}</text><Lamp x={x+107} y={43} on={[r.presence,r.full,r.lid][i]}/></g>)}
    <g fontSize="17" fontWeight="700" textAnchor="middle">{[r.presence,r.full,r.lid].map((on,i)=><g key={i}><rect x={xs[i]-65} y="302" width="130" height="32" rx="7" fill={on?'#104136':'#192b42'} stroke={on?'#32806d':'#3d5474'}/><text x={xs[i]} y="324" fill={on?'#93ffd9':'#b0c1db'}>Çıkış {+on}</text></g>)}</g>
  </svg>
 }

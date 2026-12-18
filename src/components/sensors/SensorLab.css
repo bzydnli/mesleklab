@@ -47,3 +47,41 @@
 @media(max-width:760px){.sensor-lab{padding:12px;gap:12px}.sl-line-grid{grid-template-columns:1fr}.sl-side{grid-template-columns:1fr 1fr;align-items:start}.sl-side h3{grid-column:1/-1}.sl-side .sl-callout{grid-column:1/-1}.sl-case{padding:14px;align-items:start;gap:12px}.sl-goal{min-width:0;padding:10px}.sl-goal strong{font-size:20px}.sl-goal small{max-width:140px}.sl-history{grid-template-columns:1fr}.sl-missions button{gap:9px;padding:10px}.sl-mission-arrow{display:none}.sl-missions b{font-size:13px}.sl-missions small{font-size:10px}.sl-steps button{padding:9px 5px;font-size:11px;gap:5px}.sl-steps button span{width:19px;height:19px}.sl-bench-settings{grid-template-columns:1fr 1fr}.sl-bench-settings button{grid-column:1/-1}.sl-quality-toolbar{flex-wrap:wrap}.sl-quality-status{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-quality-status>div:last-child{grid-column:span 2}.sl-station-body{grid-template-columns:1fr}.sl-rule{grid-template-columns:1fr}.sl-result{flex-wrap:wrap}.sl-result-buttons{display:flex;flex-wrap:wrap}.sl-bench-card h4{font-size:12px}}
 @media(max-width:480px){.sensor-page .lab-hero{grid-template-columns:1fr;padding:12px}.sensor-page .lab-hero-icon{display:none}.sensor-lab{padding:8px}.sl-case{flex-direction:column}.sl-goal{width:100%;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px}.sl-goal strong{text-align:right}.sl-goal small{max-width:unset;grid-column:1/-1}.sl-mission-number{width:27px;height:31px;font-size:13px}.sl-missions b{font-size:12px}.sl-missions small{font-size:10px}.sl-steps button{flex-direction:column;white-space:normal;min-height:58px}.sl-materials{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-bench-grid{grid-template-columns:1fr}.sl-bench-card svg{height:210px}.sl-bench-card p{padding:9px}.sl-side{display:grid;grid-template-columns:1fr}.sl-side .sl-callout{grid-column:auto}.sl-stats>div{padding:8px}.sl-stats strong{font-size:21px}.sl-quality-image{min-height:155px}.sl-quality-status>div{padding:7px}.sl-station-tabs button{font-size:11px}.sl-footer{flex-wrap:wrap}.sl-footer details{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){.sl-feed,.sl-feed.fast{animation:none}.sensor-lab button{transition:none}}
+/* Keep the operation and its feedback in sight, rather than below a tall header. */
+.sensor-page.lab-page{padding-top:8px}
+.sensor-page .breadcrumbs{margin-bottom:6px}
+.sensor-page .lab-hero{padding:9px 15px;grid-template-columns:38px 1fr;gap:12px;border-radius:12px}
+.sensor-page .lab-hero-icon{width:38px;height:38px;border-radius:9px;font-size:21px}
+.sensor-page .lab-hero-copy{display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse;gap:10px}
+.sensor-page .lab-hero-copy p{display:none}
+.sensor-page .lab-hero h1{font-size:clamp(19px,2.1vw,27px);margin:0}
+.sensor-page .lab-hero .lab-meta{margin:0;white-space:nowrap}
+.sensor-page .lab-layout{margin-top:10px}
+.sensor-lab{gap:10px;padding:13px}
+.sl-mission-content{gap:10px}
+.sl-missions button{padding:8px 12px}.sl-mission-number{width:33px;height:33px;font-size:15px}
+.sl-case{padding:12px 15px}.sl-case h2{font-size:clamp(23px,2.5vw,30px);margin:3px 0 5px}.sl-case p{font-size:13px}.sl-goal{padding:9px 13px}.sl-goal strong{font-size:24px}
+.sl-steps button{min-height:34px;padding:7px 8px}
+.sl-task{padding:9px 12px}.sl-task p{margin-top:1px}
+.sl-line .sl-stats{padding:7px 10px 2px}
+.sl-line .sl-stats>div{padding:7px 10px}
+.sl-line .sl-actions{padding:7px 10px;border:0}
+.sl-factory{max-height:355px}
+.sl-key-finding{padding:9px 11px;background:#153a40;color:#c7e9e5!important;border-radius:7px;border:1px solid #40796f}
+.sl-q-editor{display:grid;min-width:0}
+.sl-q-editor.editing{grid-template-columns:minmax(0,1.8fr) minmax(265px,1fr);gap:8px;align-items:start;padding:0 10px 10px}
+.sl-q-display,.sl-q-settings{min-width:0}
+.sl-q-editor.editing .sl-q-display{border:1px solid #334f65;border-radius:9px;overflow:hidden}
+.sl-q-editor.editing .sl-quality-status{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px}
+.sl-q-editor.editing .sl-quality-status>div:last-child{grid-column:span 2}
+.sl-q-editor.editing .sl-quality-status>div{padding:7px 9px}
+.sl-q-editor.editing .sl-station-tabs{padding:0;gap:4px}
+.sl-q-editor.editing .sl-station-tabs button{font-size:11px;line-height:1.3;padding:5px 3px;min-height:40px}
+.sl-q-editor.editing .sl-station-body{grid-template-columns:1fr;gap:6px;padding:7px 0 0}
+.sl-q-editor.editing .sl-station-settings,.sl-q-editor.editing .sl-station-explain{gap:6px;padding:9px}
+.sl-q-editor.editing .sl-station-explain p{font-size:12px;line-height:1.5}
+.sl-q-editor.editing .sl-station-explain h3{font-size:13px}
+.sl-q-editor.editing .sl-station-explain a{font-size:11px}
+.sl-footer .sl-restart{padding:4px 8px;min-height:28px;font-size:11px}
+@media(max-width:760px){.sensor-page .lab-hero-copy{flex-wrap:wrap;justify-content:flex-start;flex-direction:row}.sensor-page .lab-hero .lab-meta{order:2}.sl-q-editor.editing{grid-template-columns:1fr;gap:12px;padding:0 8px 8px}.sl-q-editor.editing .sl-station-body{grid-template-columns:1fr 1fr}.sl-factory{max-height:none}}
+@media(max-width:480px){.sensor-lab{padding:7px}.sensor-page .lab-hero{grid-template-columns:1fr}.sensor-page .lab-hero-copy{gap:6px}.sl-q-editor.editing .sl-station-body{grid-template-columns:1fr}.sl-case{padding:11px}.sl-goal strong{font-size:20px}}
