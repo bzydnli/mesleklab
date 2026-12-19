@@ -146,3 +146,4 @@
 @media(max-width:760px){.sl-q-station{grid-template-columns:1fr;padding:8px;gap:10px}.sl-q-focus-image{max-height:300px}.sl-q-calibrate{padding:10px}.sl-q-steps button{font-size:11px}}
 @media(max-width:480px){.sl-q-steps button{font-size:10px;min-height:56px}.sl-q-live{grid-template-columns:1fr}.sl-q-sample-area h3,.sl-q-calibrate>h3{font-size:13px}}
 .sl-q-steps{scroll-margin-top:100px}
+.sensor-lab{scroll-margin-top:99px}

@@ -131,6 +131,5 @@ export function FocusQualityScene({b,setup,station}:{b:Bottle;setup:QualitySetup
     <text x="383" y="84" fill="#e1eff9" fontSize="13">{b.present?(b.lid?'Metal kapak':'Kapak yok'):'Boş bant'}</text>
    </g>}
    <g transform="translate(33 30)"><rect width="112" height="33" rx="7" fill="#0a1929" stroke={on?'#419b7b':'#486078'}/><Lamp x={15} y={16.5} on={on}/><text x="31" y="21" fontSize="14" fontWeight="700" fill={on?'#8ff0cf':'#c1d2e7'}>Çıkış {Number(on)}</text></g>
-   <text x="280" y="311" fill="#c3d6e6" fontSize="13" textAnchor="middle">{b.present?'Gerçek numune: '+b.name:'Gerçek numune: boş bant'}</text>
  </svg>
 }

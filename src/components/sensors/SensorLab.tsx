@@ -117,7 +117,7 @@ function MissionTwo({active,onPass}:{active:boolean;onPass:()=>void}){
  const done=stations.map((test,i)=>checked[i]&&test.passed)
  const firstUnfinished=done.indexOf(false),reached=firstUnfinished===-1?3:firstUnfinished
  const station=Math.min(stage,2) as QualityStation
- const idx=stage===3?Math.max(0,Math.min(tested-1,bottles.length-1)):sample
+ const idx=stage===3?(tested===0?6:Math.min(tested-1,bottles.length-1)):sample
  const b=bottles[idx],r=readBottle(b,setup),res=qualityRun(setup,tested)
  const observation=readStation(station,b,setup)
  const current=stations[station],task=stationTasks[station],passed=done[station]
@@ -126,7 +126,7 @@ function MissionTwo({active,onPass}:{active:boolean;onPass:()=>void}){
  useEffect(()=>{if(!running||!active||stage!==3)return;if(tested>=bottles.length){setRunning(false);return}const t=window.setTimeout(()=>setTested(n=>Math.min(n+1,bottles.length)),950);return ()=>clearTimeout(t)},[running,active,stage,tested])
  useEffect(()=>{if(stage===3&&res.passed)onPass()},[stage,res.passed,onPass])
  function change(p:Partial<QualitySetup>){setSetup(s=>({...s,...p}));setChecked(c=>c.map((v,i)=>i===stage?false:v));setTested(0);setRunning(false)}
- function go(i:number){if(i>reached)return;setStage(i);setSample(i<3?stationCases[i as QualityStation][0]:0);setRunning(false);setTested(0);requestAnimationFrame(()=>stepsRef.current?.scrollIntoView({block:'start',behavior:'auto'}))}
+ function go(i:number){if(i>reached)return;setStage(i);setSample(i===2?5:i<3?stationCases[i as QualityStation][0]:0);setRunning(false);setTested(0);requestAnimationFrame(()=>stepsRef.current?.scrollIntoView({block:'start',behavior:'auto'}))}
  function testStation(){setChecked(c=>c.map((v,i)=>i===stage?true:v))}
  const label=(t:'accept'|'reject'|'unseen'|'wait')=>decisionName[t]
  return <div className="sl-mission-content sl-guided-quality">
@@ -165,9 +165,9 @@ function MissionTwo({active,onPass}:{active:boolean;onPass:()=>void}){
    <Task title="Üç istasyon hazır. Şimdi üretim hattını çalıştır.">Kalite kontrolü, sekiz farklı test durumunda birlikte doğrula. Şişe varsa ve hem doluluk hem kapak çıkışı 1 ise paketle; kusurlu şişeleri ayır.</Task>
    <section className="sl-workspace sl-q-final">
     <div className="sl-line-head"><span><i className={'sl-dot '+(running?'running':'')}/> {running?'Bant çalışıyor':'Bant duruyor'}</span><b>Test {tested} / {bottles.length}</b></div>
-    <div className="sl-actions"><button className="sl-primary" disabled={tested===bottles.length} onClick={()=>setRunning(v=>!v)}>{running?'Ⅱ Duraklat':tested?'▶ Kalan numuneleri çalıştır':'▶ Üretim hattını çalıştır'}</button><button className="sl-secondary" disabled={running||tested===bottles.length} onClick={()=>setTested(n=>n+1)}>Tek numune geçir</button><button className="sl-quiet" onClick={()=>{setRunning(false);setTested(0)}}>↻ Sıfırla</button></div>
+    <div className="sl-actions"><button className="sl-primary" disabled={tested===bottles.length} onClick={()=>setRunning(v=>!v)}>{tested===bottles.length?'Test tamamlandı':running?'Ⅱ Duraklat':tested?'▶ Kalan numuneleri çalıştır':'▶ Üretim hattını çalıştır'}</button><button className="sl-secondary" disabled={running||tested===bottles.length} onClick={()=>setTested(n=>n+1)}>Tek numune geçir</button><button className="sl-quiet" onClick={()=>{setRunning(false);setTested(0)}}>↻ Sıfırla</button></div>
     <QualityScene b={b} setup={setup}/>
-    <div className="sl-q-final-status"><div><span>{tested?'Son test edilen numune':'İlk sıradaki numune'}</span><b>{b.name}</b></div><div className="sl-q-flow"><span className={tested&&r.presence?'on':''}>Şişe {tested?Number(r.presence):'—'}</span><em>VE</em><span className={tested&&r.full?'on':''}>Seviye {tested?Number(r.full):'—'}</span><em>VE</em><span className={tested&&r.lid?'on':''}>Kapak {tested?Number(r.lid):'—'}</span><em>→</em><strong className={tested?'sl-decision '+r.decision:''}>{tested?label(r.decision):'Bekle'}</strong></div></div>
+    <div className="sl-q-final-status"><div><span>{tested?'Son test edilen numune':'Henüz test yapılmadı'}</span><b>{tested?b.name:'Bant boş, hattı çalıştır.'}</b></div><div className="sl-q-flow"><span className={tested&&r.presence?'on':''}>Şişe {tested?Number(r.presence):'—'}</span><em>VE</em><span className={tested&&r.full?'on':''}>Seviye {tested?Number(r.full):'—'}</span><em>VE</em><span className={tested&&r.lid?'on':''}>Kapak {tested?Number(r.lid):'—'}</span><em>→</em><strong className={tested?'sl-decision '+r.decision:''}>{tested?label(r.decision):'Bekle'}</strong></div></div>
     <Stats items={[{label:'Paketlenen',value:res.accepted,accent:'green'},{label:'Ayrılan',value:res.rejected},{label:'Hatalı karar',value:res.errors,accent:res.errors?'amber':''}]}/>
    </section>
    <div className="sl-observations"><h3>Kalite kontrol raporu</h3><div className="sl-table-wrap"><table><thead><tr><th>Numune</th><th>Varlık / Seviye / Kapak</th><th>Beklenen</th><th>Gerçek karar</th><th>Sonuç</th></tr></thead><tbody>{bottles.map((x,i)=>{const row=res.rows[i];return <tr key={x.name}><th>{x.name}</th><td>{row?[row.presence,row.full,row.lid].map(Number).join(' / '):'—'}</td><td>{label(x.present?(x.level>=80&&x.lid?'accept':'reject'):'wait')}</td><td>{row?label(row.decision):'—'}</td><td>{row?<span className={row.correct?'sl-ok-text':'sl-warn-text'}>{row.correct?'✓ Doğru':'! Hata'}</span>:'Bekliyor'}</td></tr>})}</tbody></table></div></div>
@@ -177,16 +177,18 @@ function MissionTwo({active,onPass}:{active:boolean;onPass:()=>void}){
 }
 function loadProgress(){try{const d=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');return {one:d.one===true,two:d.two===true}}catch{return {one:false,two:false}}}
 export function SensorLab(){
- const [mission,setMission]=useState(1),[progress,setProgress]=useState(loadProgress),[session,setSession]=useState(0)
+ const [mission,setMission]=useState(1),[progress,setProgress]=useState(loadProgress),[session,setSession]=useState(0),[qualitySession,setQualitySession]=useState(0)
+ const labRef=useRef<HTMLDivElement>(null)
+ function selectMission(n:number){setMission(n);if(n===2)requestAnimationFrame(()=>labRef.current?.scrollIntoView({block:'start',behavior:'auto'}))}
  const passOne=()=>setProgress(p=>p.one?p:{...p,one:true})
  const passTwo=()=>setProgress(p=>p.two?p:{...p,two:true})
  useEffect(()=>{try{localStorage.setItem(STORAGE_KEY,JSON.stringify(progress))}catch{/* storage not available */}},[progress])
- return <div className="sensor-lab"><Artwork/><nav className="sl-missions" aria-label="Görev seçimi">
+ return <div ref={labRef} className="sensor-lab"><Artwork/><nav className="sl-missions" aria-label="Görev seçimi">
   <button className={mission===1?'active':''} onClick={()=>setMission(1)}><span className="sl-mission-number">01</span><span><b>Kayıp 37 Ürün</b><small>{progress.one?'✓ Tamamlandı':'Malzeme · Algılama mesafesi'}</small></span><span className="sl-mission-arrow">›</span></button>
-  <button className={mission===2?'active':''} disabled={!progress.one} onClick={()=>setMission(2)}><span className="sl-mission-number">02</span><span><b>Boş şişeler</b><small>{progress.two?'✓ Tamamlandı':progress.one?'Optik · Seviye · Çoklu sensör':'1. görevin ardından açılır'}</small></span><span className="sl-mission-arrow">{progress.one?'›':'🔒'}</span></button>
+  <button className={mission===2?'active':''} disabled={!progress.one} onClick={()=>selectMission(2)}><span className="sl-mission-number">02</span><span><b>Boş şişeler</b><small>{progress.two?'✓ Tamamlandı':progress.one?'Optik · Seviye · Çoklu sensör':'1. görevin ardından açılır'}</small></span><span className="sl-mission-arrow">{progress.one?'›':'🔒'}</span></button>
  </nav>
- <div hidden={mission!==1}><MissionOne key={session} active={mission===1} onPass={passOne} openNext={()=>{passOne();setMission(2)}}/></div>
- {progress.one&&<div hidden={mission!==2}><MissionTwo active={mission===2} onPass={passTwo}/></div>}
- <footer className="sl-footer"><details><summary>Simülasyon hakkında</summary><p>Mesafeler, ışık kaybı ve hassasiyet eğitimi için sadeleştirilmiş modeller kullanılır. İlk görevde standart endüktif örneği ifm IGT240 verilerine dayanır. Diğer sayılar örnek değerlerdir; gerçek sensör seçimi ve montajı için üretici teknik föyü, hedef boyutu, malzeme ve ortam koşulları esas alınır.</p></details><button className="sl-quiet sl-restart" onClick={()=>{setMission(1);setProgress({one:false,two:false});setSession(x=>x+1)}}>Görevleri baştan başlat</button></footer>
+ <div hidden={mission!==1}><MissionOne key={session} active={mission===1} onPass={passOne} openNext={()=>{passOne();selectMission(2)}}/></div>
+ {progress.one&&<div hidden={mission!==2}><MissionTwo key={qualitySession} active={mission===2} onPass={passTwo}/></div>}
+ <footer className="sl-footer"><details><summary>Simülasyon hakkında</summary><p>Mesafeler, ışık kaybı ve hassasiyet eğitimi için sadeleştirilmiş modeller kullanılır. İlk görevde standart endüktif örneği ifm IGT240 verilerine dayanır. Diğer sayılar örnek değerlerdir; gerçek sensör seçimi ve montajı için üretici teknik föyü, hedef boyutu, malzeme ve ortam koşulları esas alınır.</p></details><button className="sl-quiet sl-restart" onClick={()=>{if(mission===2){setQualitySession(x=>x+1);setProgress(p=>({...p,two:false}));selectMission(2)}else{setMission(1);setProgress({one:false,two:false});setSession(x=>x+1)}}}>{mission===2?"Bu görevi baştan başlat":"Görevleri baştan başlat"}</button></footer>
  </div>
 }
