@@ -81,3 +81,18 @@ export function qualityRun(setup:QualitySetup,n=bottles.length){
  return {rows,errors:rows.filter(r=>!r.correct).length,accepted:rows.filter(r=>r.decision==='accept').length,rejected:rows.filter(r=>r.decision==='reject').length,unseen:rows.filter(r=>r.decision==='unseen').length,passed:n===bottles.length&&rows.every(r=>r.correct)}
 }
 
+
+// Each station is calibrated independently before connecting the three PLC inputs.
+export type QualityStation = 0|1|2
+export const guidedQuality:QualitySetup={...initialQuality,lid:'capacitive',rule:'all'}
+export const stationCases:Record<QualityStation,number[]>={0:[0,7,6],1:[1,0,2,3,4],2:[0,5,6]}
+export function readStation(station:QualityStation,b:Bottle,setup:QualitySetup){
+ const r=readBottle(b,setup)
+ const actual=station===0?r.presence:station===1?r.full:r.lid
+ const expected=station===0?b.present:station===1?b.present&&b.level>=80:b.present&&b.lid
+ return {actual,expected,correct:actual===expected,b}
+}
+export function stationRun(station:QualityStation,setup:QualitySetup){
+ const rows=stationCases[station].map(i=>({...readStation(station,bottles[i],setup),sample:i}))
+ return {rows,passed:rows.every(row=>row.correct)}
+}

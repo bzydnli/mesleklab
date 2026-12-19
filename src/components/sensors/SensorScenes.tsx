@@ -88,3 +88,49 @@ export function QualityScene({b,setup,station=-1}:{b:Bottle;setup:QualitySetup;s
  </svg>
 }
 
+
+// A close-up isolates one sensing principle while the operator calibrates it.
+export function FocusQualityScene({b,setup,station}:{b:Bottle;setup:QualitySetup;station:0|1|2}){
+ const r=readBottle(b,setup)
+ const on=station===0?r.presence:station===1?r.full:r.lid
+ const yr=275-setup.height*1.5,y80=155
+ const tip=260-setup.capGap*3.2
+ return <svg className="sl-q-focus-image" viewBox="0 0 560 330" role="img" aria-label={['Şişe ve varlık sensörü','Şişe ve ayarlanabilir seviye sensörü','Metal kapak ve kapak sensörü'][station]}>
+   <g transform="translate(-220 -17)"><FactoryBackground/></g>
+   <rect width="560" height="330" fill="#071523" opacity=".24"/>
+   <rect x="13" y="12" width="534" height="306" rx="12" fill="#101d2b" fillOpacity=".35" stroke="#446a89"/>
+   <rect x="30" y="275" width="500" height="17" rx="5" fill="url(#bevel)" stroke="#7188a0"/>
+   <BottleShape b={b} x={280} y={174} scale={1.12}/>
+   {station===0&&<g>
+    {setup.opt==='inductive'?<g transform="translate(224 195) rotate(-90) scale(.5)"><use href="#probe-i"/><path d="M-23 0H23L40 50H-40Z" fill="url(#field)"/></g>:<>
+     <rect x="74" y="167" width="74" height="57" rx="7" fill="url(#case)" stroke="#7293ac" strokeWidth="1.5"/>
+     <rect x="134" y="176" width="13" height="39" rx="3" fill={setup.opt==='clear'?'#db6745':'#a84427'}/>
+     <circle cx="93" cy="181" r="4.5" fill={on?'#63efc5':'#9c7452'}/>
+     <path d="M147 193H423" stroke="#fa846d" strokeWidth="2.3" opacity={on?.6:1}/>
+     <path d="M423 201H147" stroke="#ffa990" strokeWidth="1.6" strokeDasharray="5 4" opacity={on?.25:.9}/>
+     <rect x="423" y="165" width="34" height="63" rx="4" fill="url(#mesh)" stroke="#d2e4f1" strokeWidth="2"/>
+     <text x="111" y="241" textAnchor="middle" fill="#dbe9f6" fontSize="13">Optik sensör</text>
+     <text x="440" y="241" textAnchor="middle" fill="#dbe9f6" fontSize="13">Reflektör</text>
+    </>}
+   </g>}
+   {station===1&&<g>
+    <line x1="240" y1={y80} x2="490" y2={y80} stroke="#6de0c8" strokeWidth="2" strokeDasharray="7 4"/>
+    <text x="492" y={y80-8} textAnchor="end" fill="#94f1df" fontSize="12" fontWeight="700">Hedef %80</text>
+    <g transform={'translate(228 '+yr+')'}>
+     <g transform="rotate(-90) scale(.53)"><use href="#probe-c"/></g>
+     <path d="M0-12q31 12 0 24M0-18q46 18 0 36" fill="none" stroke={on?'#76ffda':'#78a6d3'} strokeWidth="2" opacity={on?1:.68}/>
+    </g>
+    <path d={'M122 '+yr+'H228M280 '+yr+'H355'} stroke="#ffcb67" strokeWidth="1.8" strokeDasharray="5 4"/>
+    <text x="119" y={yr-15} textAnchor="end" fill="#ffe1a4" fontWeight="700" fontSize="12">Sensör %{setup.height}</text>
+   </g>}
+   {station===2&&<g>
+    {setup.lid!=='none'&&<g transform={'translate('+tip+' 78) rotate(-90) scale(.52)'}><use href={setup.lid==='capacitive'?'#probe-c':'#probe-i'}/><path d="M-22 0H22L29 35H-29Z" fill="url(#field)"/></g>}
+    <path d={'M'+tip+' 51V68M260 51V68M'+tip+' 56H260'} stroke="#ffcf70" strokeWidth="1.6" fill="none"/>
+    <text x={(tip+260)/2} y="44" fontSize="13" fontWeight="700" textAnchor="middle" fill="#ffe3a9">{format(setup.capGap)} mm</text>
+    <path d="M299 80H379" stroke="#a8c9df" strokeWidth="1.5" strokeDasharray="5 4"/>
+    <text x="383" y="84" fill="#e1eff9" fontSize="13">{b.present?(b.lid?'Metal kapak':'Kapak yok'):'Boş bant'}</text>
+   </g>}
+   <g transform="translate(33 30)"><rect width="112" height="33" rx="7" fill="#0a1929" stroke={on?'#419b7b':'#486078'}/><Lamp x={15} y={16.5} on={on}/><text x="31" y="21" fontSize="14" fontWeight="700" fill={on?'#8ff0cf':'#c1d2e7'}>Çıkış {Number(on)}</text></g>
+   <text x="280" y="311" fill="#c3d6e6" fontSize="13" textAnchor="middle">{b.present?'Gerçek numune: '+b.name:'Gerçek numune: boş bant'}</text>
+ </svg>
+}

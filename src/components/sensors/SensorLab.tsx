@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Artwork, BenchScene, Conveyor, MaterialIcon, QualityScene, SensorIcon } from './SensorScenes'
-import { batch, bottles, countParts, decisionName, detects, format, initialQuality, initialSetup, materialName, materials, nominal, qualityRun, readBottle, readPart, sensorList, sensorNames, working, type Material, type QualitySetup, type Sensor, type Setup } from './sensorEngine'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Artwork, BenchScene, Conveyor, FocusQualityScene, MaterialIcon, QualityScene, SensorIcon } from './SensorScenes'
+import { batch, bottles, countParts, decisionName, detects, format, guidedQuality, initialSetup, materialName, materials, nominal, qualityRun, readBottle, readPart, sensorList, sensorNames, stationCases, stationRun, readStation, working, type QualityStation, type Material, type QualitySetup, type Sensor, type Setup } from './sensorEngine'
 import './SensorLab.css'
 
 const STORAGE_KEY='mesleklab.sensor-lab.v2'
@@ -93,41 +93,85 @@ function MissionOne({active,onPass,openNext}:{active:boolean;onPass:()=>void;ope
  </div>
 }
 
-const opticalOptions=[{value:'normal',label:'Standart retro-reflektif optik'},{value:'clear',label:'Şeffaf nesne algılamalı optik'},{value:'inductive',label:'Endüktif'}] as const
-const levelOptions=[{value:'capacitive',label:'Kapasitif'},{value:'inductive',label:'Endüktif'},{value:'none',label:'Sensör yok'}] as const
-const lidOptions=[{value:'none',label:'Sensör yok'},{value:'inductive',label:'Endüktif'},{value:'capacitive',label:'Kapasitif'}] as const
-const ruleOptions=[{value:'presence',label:'Yalnız şişe varlığı'},{value:'full',label:'Varlık VE yeterli doluluk'},{value:'lid',label:'Varlık VE kapak'},{value:'all',label:'Varlık VE doluluk VE kapak'}] as const
+const opticalOptions=[{value:'normal',label:'Standart optik',detail:'Reflektörlü model'},{value:'clear',label:'Şeffaf nesne optiği',detail:'Şeffaf hedeflere uygun model'},{value:'inductive',label:'Endüktif',detail:'Metal hedefler'}] as const
+const lidOptions=[{value:'capacitive',label:'Kapasitif',detail:'Metal ve metal olmayan hedefler'},{value:'inductive',label:'Endüktif',detail:'Metal hedefler'}] as const
+const stationNames=['Şişeyi algıla','Doluluk seviyesini ayarla','Kapağı kontrol et','Hattı test et']
+const sampleLabels:Record<number,string>={0:'Dolu şişe',1:'Boş şişe',2:'%45 dolu',3:'%79 dolu',4:'%80 dolu',5:'Kapaksız',6:'Boş bant',7:'Renkli şişe'}
+function sampleLabel(station:QualityStation,i:number){
+ return station===0&&i===0?'Şeffaf şişe':station===2&&i===0?'Kapaklı':sampleLabels[i]
+}
+const stationTasks=[
+ {problem:'Şeffaf şişe bantta ama sensör onu görmüyor.',action:'Şeffaf, renkli ve boş bant numunelerini dene. Sensör tipini seç. Şişe varsa çıkış 1, boş bantta 0 olmalı.',success:'Artık şeffaf ve renkli şişeler algılanıyor. Şişe yokken sensör boşta kalıyor.',hint:'Şeffaf cam ışığı az zayıflatır. Standart optik ile şeffaf nesne optiğinin tepkisini karşılaştır.'},
+ {problem:'Boş veya az doldurulmuş şişeler, dolu sanılıyor.',action:'Önce boş ve dolu şişeyi karşılaştırarak hassasiyeti ayarla. Sonra %79 ve %80 dolu şişeleri dene; sensörün yüksekliğini buna göre ayarla.',success:'Kapasitif sensör boş camı sıvıdan ayırıyor. %79 dolu şişeyi reddediyor, %80 dolu şişeyi kabul ediyor.',hint:'Hassasiyet çok yüksekse cam da algılanır; çok düşükse sıvı kaçabilir. %80 kalite sınırı ile sensör yüksekliği eşleşmeli.'},
+ {problem:'Kapaklı ve kapaksız şişeler birbirinden ayırt edilemiyor.',action:'Kapaklı ve kapaksız numuneleri dene. Yalnızca metal kapağı tanıyacak sensörü seç ve kapağa olan uzaklığını ayarla.',success:'Metal kapak algılanıyor, kapaksız cam boyun algılanmıyor.',hint:'Kapasitif sensör cam boynu da algılayabilir. Metal kapağa uygun modeli seçtikten sonra montaj mesafesini kontrol et.'}
+]
+function Choice<T extends string>({label,options,value,onChange}:{label:string;options:readonly {value:T;label:string;detail:string}[];value:T;onChange:(t:T)=>void}){
+ return <fieldset className="sl-q-choices"><legend>{label}</legend>{options.map(o=><button type="button" key={o.value} className={value===o.value?'active':''} aria-pressed={value===o.value} onClick={()=>onChange(o.value)}><span className="sl-q-radio" aria-hidden="true"/><span><b>{o.label}</b><small>{o.detail}</small></span></button>)}</fieldset>
+}
 function MissionTwo({active,onPass}:{active:boolean;onPass:()=>void}){
- const [setup,setSetup]=useState<QualitySetup>({...initialQuality}),[stage,setStage]=useState(0),[reached,setReached]=useState(0)
- const [station,setStation]=useState(0),[sample,setSample]=useState(0),[tested,setTested]=useState(0),[running,setRunning]=useState(false)
- const idx=stage===0?sample:Math.min(tested,bottles.length-1)
+ const [setup,setSetup]=useState<QualitySetup>({...guidedQuality})
+ const stepsRef=useRef<HTMLElement>(null)
+ const [stage,setStage]=useState(0),[checked,setChecked]=useState([false,false,false])
+ const [sample,setSample]=useState(0),[tested,setTested]=useState(0),[running,setRunning]=useState(false)
+ const stations=([0,1,2] as const).map(i=>stationRun(i,setup))
+ const done=stations.map((test,i)=>checked[i]&&test.passed)
+ const firstUnfinished=done.indexOf(false),reached=firstUnfinished===-1?3:firstUnfinished
+ const station=Math.min(stage,2) as QualityStation
+ const idx=stage===3?Math.max(0,Math.min(tested-1,bottles.length-1)):sample
  const b=bottles[idx],r=readBottle(b,setup),res=qualityRun(setup,tested)
+ const observation=readStation(station,b,setup)
+ const current=stations[station],task=stationTasks[station],passed=done[station]
+ const signalMeaning=station===0?(observation.actual?'Şişe algılandı':'Şişe algılanmadı'):station===1?(observation.actual?'Yeterli doluluk sinyali':'Yeterli doluluk sinyali yok'):(observation.actual?'Kapak sinyali var':'Kapak sinyali yok')
  useEffect(()=>{if(!active)setRunning(false)},[active])
- useEffect(()=>{if(!running||!active||stage!==1)return;if(tested>=bottles.length){setRunning(false);return}const t=window.setTimeout(()=>setTested(n=>n+1),750);return ()=>clearTimeout(t)},[running,active,stage,tested])
- useEffect(()=>{if(stage===1&&res.passed)onPass()},[stage,res.passed,onPass])
- function change(p:Partial<QualitySetup>){setSetup(s=>({...s,...p}));setTested(0);setRunning(false)}
- function go(i:number){setStage(i);setReached(x=>Math.max(x,i));setRunning(false);setTested(0)}
+ useEffect(()=>{if(!running||!active||stage!==3)return;if(tested>=bottles.length){setRunning(false);return}const t=window.setTimeout(()=>setTested(n=>Math.min(n+1,bottles.length)),950);return ()=>clearTimeout(t)},[running,active,stage,tested])
+ useEffect(()=>{if(stage===3&&res.passed)onPass()},[stage,res.passed,onPass])
+ function change(p:Partial<QualitySetup>){setSetup(s=>({...s,...p}));setChecked(c=>c.map((v,i)=>i===stage?false:v));setTested(0);setRunning(false)}
+ function go(i:number){if(i>reached)return;setStage(i);setSample(i<3?stationCases[i as QualityStation][0]:0);setRunning(false);setTested(0);requestAnimationFrame(()=>stepsRef.current?.scrollIntoView({block:'start',behavior:'auto'}))}
+ function testStation(){setChecked(c=>c.map((v,i)=>i===stage?true:v))}
  const label=(t:'accept'|'reject'|'unseen'|'wait')=>decisionName[t]
- return <div className="sl-mission-content">
-  <header className="sl-case"><div><div className="sl-kicker">Kalite kontrol · Şişeleme hattı</div><h2>Boş şişeler nasıl satışa çıktı?</h2><p>Fabrikada bazı şişeler boş ya da kapaksız hâlde paketleniyor. Üç kontrol noktası kur, sensörleri ayarla ve kusurlu ürünleri ayır.</p></div><div className="sl-goal"><span>PAKETLEME KOŞULU</span><strong>≥ %80 + kapak</strong><small>Şişe yoksa sistem beklemeli.</small></div></header>
-  <Steps labels={['Kontrol sistemini kur','Partiyi doğrula']} stage={stage} reached={reached} onChange={go}/>
-  <Task title={stage===0?'Üç istasyonu sırayla dene.':'Sistemi gerçekçi numunelerle sınayalım.'}>{stage===0?'Numuneyi değiştir, sensör tipleri ve ayarlarıyla dene. PLC karar kuralını kurduktan sonra parti testine geç.':'Sekiz test durumunun her birinde sistemin kararını beklenen sonuçla karşılaştır. Yanlış karar varsa ayarlara dön.'}</Task>
-  <section className="sl-workspace">
-   {stage===0?<div className="sl-quality-toolbar"><Select label="Test numunesi" value={String(sample)} options={bottles.map((x,i)=>({value:String(i),label:x.name}))} onChange={v=>setSample(+v)}/><div className="sl-sample-shortcuts"><button className="sl-secondary" onClick={()=>setSample(1)}>Boş şişe</button><button className="sl-secondary" onClick={()=>setSample(0)}>Dolu şişe</button><button className="sl-secondary" onClick={()=>setSample(5)}>Kapaksız</button></div></div>:<div className="sl-line-head"><span>Test {tested} / {bottles.length}</span><b>{tested===bottles.length?'Parti tamamlandı':b.name}</b></div>}
-   <div className={'sl-q-editor '+(stage===0?'editing':'')}><div className="sl-q-display"><QualityScene b={b} setup={setup} station={stage===0?station:-1}/>
-   <div className="sl-quality-status"><div><span>Varlık</span><Light on={r.presence}/></div><div><span>Seviye</span><Light on={r.full}/></div><div><span>Kapak</span><Light on={r.lid}/></div><div className={'sl-decision '+r.decision}><span>PLC kararı</span><b>{label(r.decision)}</b></div><div><span>Gerçek durum</span><b>{b.present?'%'+b.level+' · '+(b.lid?'Kapak var':'Kapak yok'):'Şişe yok'}</b></div></div></div>
-   {stage===0&&<div className="sl-q-settings"><div className="sl-station-tabs">{['Varlık kontrolü','Seviye kontrolü','Kapak kontrolü'].map((x,i)=><button key={x} onClick={()=>setStation(i)} className={station===i?'active':''}>{i+1}. {x}</button>)}</div>
-    <div className="sl-station-body">
-    {station===0?<><div className="sl-station-settings"><Select label="Varlık sensörü" value={setup.opt} options={[...opticalOptions]} onChange={v=>change({opt:v})}/><div className="sl-readout"><span>Işık kaybı</span><b>%{r.loss}</b><span>Model eşik değeri</span><b>%{r.opticalThreshold}</b></div></div><div className="sl-station-explain"><h3>Işık ne zaman kesildi?</h3><p>Retro-reflektif optik sensör, yolladığı ışığı karşıdaki reflektörden geri alır. Şeffaf cam, ışığı opak bir üründen daha az zayıflatabilir.</p><p>Şeffaf ve renkli şişe numunelerini karşılaştır. Standart veya şeffaf nesne algılamalı modelin eşik değerinin sinyali nasıl değiştirdiğine bak.</p><a href="https://www.bannerengineering.com/us/en/products/sensors/photoelectric-sensors/q26-series-clear-object-sensor.html" target="_blank" rel="noreferrer">Şeffaf nesne sensörü örneği ↗</a></div></>:station===1?<><div className="sl-station-settings"><Select label="Seviye sensörü" value={setup.level} options={[...levelOptions]} onChange={v=>change({level:v})}/><Range label="Montaj yüksekliği" value={setup.height} min={10} max={100} unit="%" onChange={v=>change({height:v})}/><Range label="Hassasiyet" value={setup.gain} min={0} max={100} unit="%" onChange={v=>change({gain:v})}/><div className="sl-readout"><span>Ölçülen etki</span><b>{r.response}/100</b><span>Algılama eşiği</span><b>{r.threshold}/100</b></div><div className="sl-meter"><span style={{width:r.response+'%'}}/><i style={{left:r.threshold+'%'}}/></div></div><div className="sl-station-explain"><h3>Camı mı, içindeki sıvıyı mı algılıyor?</h3><p>Kapasitif sensör cam duvarın arkasındaki sıvıyı, elektriksel kapasite değişimiyle algılayabilir. Hassasiyet çok yüksekse boş cam da 1 üretebilir. Çok düşükse dolu şişeyi kaçırabilir.</p><p>Boş ve dolu şişeyi aynı ayarda dene. Ardından %79 ve %80 dolu numuneleri karşılaştır; sensörün montaj yüksekliği kalite sınırını belirler.</p><a href="https://www.balluff.com/en-xi/products/areas/A0001/groups/G0102" target="_blank" rel="noreferrer">Kapasitif seviye algılama örnekleri ↗</a></div></>:<><div className="sl-station-settings"><Select label="Kapak sensörü" value={setup.lid} options={[...lidOptions]} onChange={v=>change({lid:v})}/><Range label="Kapak montaj mesafesi" value={setup.capGap} min={1} max={10} step={.5} unit=" mm" onChange={v=>change({capGap:v})}/><div className="sl-readout"><span>Örnek algılama aralığı</span><b>{h(r.lidRange)}</b></div></div><div className="sl-station-explain"><h3>Kapak var mı, sadece şişe mi var?</h3><p>Bu istasyonda metal kapağı diğer malzemelerden ayırmak istiyoruz. Kapasitif sensör bu konumda cam boynu da algılayabilir. Endüktif modelin kapağa yeterince yakın olması gerekir.</p><p>Dolu kapaklı ve dolu kapaksız örnekleri değiştirerek çıkışları karşılaştır.</p></div></>}
+ return <div className="sl-mission-content sl-guided-quality">
+  <header className="sl-case"><div><div className="sl-kicker">Arıza bildirimi · İçecek fabrikası</div><h2>Boş şişeler nasıl satışa çıktı?</h2><p>Fabrikanın kalite kontrol sistemi düzgün çalışmıyor. Müşteriler boş, eksik doldurulmuş ve kapaksız şişelerden şikâyetçi. Bakım ekibindesin. Üç kontrol noktasını sırayla düzelt ve hatalı şişelerin paketlenmesini önle.</p></div><div className="sl-goal"><span>SAĞLAM ŞİŞE</span><strong>≥ %80 dolu</strong><small>Metal kapağı takılmış olmalı.</small></div></header>
+  <nav ref={stepsRef} className="sl-steps sl-q-steps" aria-label="Görev adımları">{stationNames.map((name,i)=><button key={name} disabled={i>reached} className={i===stage?'active':i<3&&done[i]?'finished':''} aria-current={i===stage?'step':undefined} onClick={()=>go(i)}><span>{i<3&&done[i]?'✓':i+1}</span>{name}</button>)}</nav>
+  {stage<3?<><Task title={task.problem}>{task.action}</Task>
+   <section className="sl-workspace sl-q-station">
+    <div className="sl-q-experiment">
+     <div className="sl-q-sample-area"><h3>1. Test edeceğin numuneyi seç</h3><div className="sl-q-samples">{stationCases[station].map(i=><button key={i} className={sample===i?'active':''} aria-pressed={sample===i} onClick={()=>setSample(i)}>{sampleLabel(station,i)}</button>)}</div></div>
+     <FocusQualityScene b={b} setup={setup} station={station}/>
+     <div className="sl-q-live" aria-live="polite"><div><span>Gerçek durum</span><b>{station===0?(b.present?'Bantta şişe var':'Bant boş'):station===1?'Şişe %'+b.level+' dolu':b.present?(b.lid?'Metal kapak var':'Kapak yok'):'Bant boş'}</b></div><div className={observation.actual?'sl-q-signal on':'sl-q-signal'}><span>Sensörün okuduğu</span><b><Light on={observation.actual}/> {signalMeaning}</b></div></div>
     </div>
-    </div>}</div>
-   {stage===0?<><div className="sl-rule"><Select label="PLC paketleme koşulu" value={setup.rule} options={[...ruleOptions]} onChange={v=>change({rule:v})}/><div><div className="sl-logic">{(setup.rule==='presence'?['Varlık']:setup.rule==='full'?['Varlık','Seviye']:setup.rule==='lid'?['Varlık','Kapak']:['Varlık','Seviye','Kapak']).map((x,i)=><span key={x}>{i>0&&<em>VE</em>}<b className={({'Varlık':r.presence,'Seviye':r.full,'Kapak':r.lid}[x])?'on':''}>{x}</b></span>)}<em>→</em><b className={r.accept?'on':''}>{r.accept?'Paketle':'Paketleme yok'}</b></div><p>Şişe tanındığında PLC seçili girişleri kontrol eder. Koşullar sağlanmazsa ayırır.</p></div></div>
-    <div className="sl-actions"><button className="sl-primary" onClick={()=>go(1)}>Partiyi doğrula →</button></div>
-   </>:<div className="sl-actions"><button className="sl-primary" disabled={running||tested===bottles.length} onClick={()=>setTested(n=>n+1)}>Bu numuneyi test et</button><button className="sl-secondary" disabled={tested===bottles.length} onClick={()=>setRunning(v=>!v)}>{running?'Ⅱ Duraklat':'▶ Tüm numuneleri çalıştır'}</button><button className="sl-quiet" onClick={()=>{setRunning(false);setTested(0)}}>↻ Sıfırla</button><button className="sl-quiet" onClick={()=>go(0)}>← Ayarlara dön</button></div>}
-  </section>
-  {stage===1&&<><Stats items={[{label:'Paketlenen',value:res.accepted,accent:'green'},{label:'Ayrılan',value:res.rejected},{label:'Hatalı karar',value:res.errors,accent:res.errors?'amber':''}]}/>
+    <div className="sl-q-calibrate">
+     <h3>2. Sensörü ayarla</h3>
+     {station===0?<><Choice label="Sensör tipi" options={opticalOptions} value={setup.opt} onChange={v=>change({opt:v})}/>
+       {setup.opt!=='inductive'&&<div className="sl-q-reading"><div><span>Işığın azalma miktarı</span><b>%{r.loss}</b></div><div><span>Sensörün tepki eşiği</span><b>%{r.opticalThreshold}</b></div><p>Azalma eşik değerine ulaşırsa çıkış 1 olur.</p></div>}
+       <details className="sl-tech"><summary>Optik sensör nasıl çalışır?</summary><p>Reflektörlü optik sensör geri dönen ışığı izler. Şeffaf cam, ışığı renkli veya opak bir nesneden daha az zayıflatabilir. Şeffaf nesne algılamalı model küçük ışık kayıplarına da tepki verebilir.</p></details>
+     </>:station===1?<><div className="sl-q-installed"><SensorIcon sensor="c"/><div><b>Kapasitif sensör</b><p>Camın arkasındaki sıvıyı algılamak için.</p></div></div>
+       <Range label="Hassasiyet" value={setup.gain} min={0} max={100} unit="%" onChange={v=>change({gain:v})}/>
+       <Range label="Sensörün montaj yüksekliği" value={setup.height} min={10} max={100} unit="%" onChange={v=>change({height:v})}/>
+       <div className="sl-q-reading"><div><span>Cam / sıvının oluşturduğu etki</span><b>{r.response}/100</b></div><div><span>Algılama eşiği</span><b>{r.threshold}/100</b></div><div className="sl-meter"><span style={{width:r.response+'%'}}/><i style={{left:r.threshold+'%'}}/></div><p>Hassasiyet artarsa eşik düşer. Ölçülen etki eşiğe ulaşınca çıkış 1 olur.</p></div>
+       <details className="sl-tech"><summary>Cam ile sıvı neden farklı algılanır?</summary><p>Kapasitif sensör elektriksel kapasite değişimini algılar. Su ile boş camın etkisi farklıdır. Camdan gelen etkiyi göz ardı edecek, suyu algılayacak bir hassasiyet gerekir.</p></details>
+     </>:<><Choice label="Sensör tipi" options={lidOptions} value={setup.lid as 'capacitive'|'inductive'} onChange={v=>change({lid:v})}/>
+       <Range label="Kapak montaj mesafesi" value={setup.capGap} min={1} max={10} step={.5} unit=" mm" onChange={v=>change({capGap:v})}/>
+       <div className="sl-q-reading"><div><span>Örnek algılama mesafesi</span><b>{h(r.lidRange)}</b></div></div>
+       <details className="sl-tech"><summary>Hangi malzemeyi algılamalı?</summary><p>Kapak metaldir, şişe gövdesi camdır. Bu noktada yalnızca metal kapağın algılanması gerekir. Mesafeyi seçtiğin sensöre göre ayarla.</p></details>
+     </>}
+     <div className="sl-q-test-action"><button className="sl-primary" onClick={testStation}>3. İstasyonu test et</button>{checked[station]&&<span className={passed?'sl-ok-text':'sl-warn-text'} role="status">{passed?'✓ Tüm numuneler doğru':'! '+current.rows.filter(x=>!x.correct).length+' numune yanlış algılandı'}</span>}{passed&&<button className="sl-primary sl-q-next" onClick={()=>go(stage+1)}>{stage===2?'Tüm hattı test et →':'Sonraki istasyona geç →'}</button>}</div>
+    </div>
+   </section>
+   {checked[station]&&<section className={'sl-observations sl-q-test-result '+(passed?'passed':'failed')}><div className="sl-q-result-head"><div><h3>{passed?'İstasyon hazır!':'Test sonuçlarını incele'}</h3><p>{passed?task.success:'Hangi numunede beklenen çıkış ile ölçülen çıkış farklı? Ayarı değiştirip tekrar test et.'}</p></div><span className={passed?'sl-ok-text':'sl-warn-text'}>{current.rows.filter(x=>x.correct).length}/{current.rows.length} doğru</span></div>
+    <div className="sl-q-cases">{current.rows.map(row=><button type="button" key={row.sample} className={'sl-q-case '+(!row.correct?'error':'correct')} onClick={()=>setSample(row.sample)} aria-label={sampleLabel(station,row.sample)+' numunesini incele'}><b>{sampleLabel(station,row.sample)}</b><span>Beklenen: <strong>{Number(row.expected)}</strong> · Ölçülen: <strong>{Number(row.actual)}</strong></span><span className={row.correct?'sl-ok-text':'sl-warn-text'}>{row.correct?'✓ Doğru':'! Hatalı'}</span></button>)}</div>
+    {!passed&&<p className="sl-q-hint"><b>İpucu:</b> {task.hint}</p>}
+   </section>}
+  </>:<>
+   <Task title="Üç istasyon hazır. Şimdi üretim hattını çalıştır.">Kalite kontrolü, sekiz farklı test durumunda birlikte doğrula. Şişe varsa ve hem doluluk hem kapak çıkışı 1 ise paketle; kusurlu şişeleri ayır.</Task>
+   <section className="sl-workspace sl-q-final">
+    <div className="sl-line-head"><span><i className={'sl-dot '+(running?'running':'')}/> {running?'Bant çalışıyor':'Bant duruyor'}</span><b>Test {tested} / {bottles.length}</b></div>
+    <div className="sl-actions"><button className="sl-primary" disabled={tested===bottles.length} onClick={()=>setRunning(v=>!v)}>{running?'Ⅱ Duraklat':tested?'▶ Kalan numuneleri çalıştır':'▶ Üretim hattını çalıştır'}</button><button className="sl-secondary" disabled={running||tested===bottles.length} onClick={()=>setTested(n=>n+1)}>Tek numune geçir</button><button className="sl-quiet" onClick={()=>{setRunning(false);setTested(0)}}>↻ Sıfırla</button></div>
+    <QualityScene b={b} setup={setup}/>
+    <div className="sl-q-final-status"><div><span>{tested?'Son test edilen numune':'İlk sıradaki numune'}</span><b>{b.name}</b></div><div className="sl-q-flow"><span className={tested&&r.presence?'on':''}>Şişe {tested?Number(r.presence):'—'}</span><em>VE</em><span className={tested&&r.full?'on':''}>Seviye {tested?Number(r.full):'—'}</span><em>VE</em><span className={tested&&r.lid?'on':''}>Kapak {tested?Number(r.lid):'—'}</span><em>→</em><strong className={tested?'sl-decision '+r.decision:''}>{tested?label(r.decision):'Bekle'}</strong></div></div>
+    <Stats items={[{label:'Paketlenen',value:res.accepted,accent:'green'},{label:'Ayrılan',value:res.rejected},{label:'Hatalı karar',value:res.errors,accent:res.errors?'amber':''}]}/>
+   </section>
    <div className="sl-observations"><h3>Kalite kontrol raporu</h3><div className="sl-table-wrap"><table><thead><tr><th>Numune</th><th>Varlık / Seviye / Kapak</th><th>Beklenen</th><th>Gerçek karar</th><th>Sonuç</th></tr></thead><tbody>{bottles.map((x,i)=>{const row=res.rows[i];return <tr key={x.name}><th>{x.name}</th><td>{row?[row.presence,row.full,row.lid].map(Number).join(' / '):'—'}</td><td>{label(x.present?(x.level>=80&&x.lid?'accept':'reject'):'wait')}</td><td>{row?label(row.decision):'—'}</td><td>{row?<span className={row.correct?'sl-ok-text':'sl-warn-text'}>{row.correct?'✓ Doğru':'! Hata'}</span>:'Bekliyor'}</td></tr>})}</tbody></table></div></div>
-   {tested===bottles.length&&<div className={'sl-result '+(res.passed?'success':'warn')} role="status"><div><h3>{res.passed?'Kalite kontrol sistemi çalışıyor!':res.errors+' test durumu beklenen sonucu vermedi.'}</h3><p>{res.passed?'Sistem şeffaf ve renkli şişeleri tanıdı; doluluk sınırını ve metal kapağı kontrol etti. İyi olanlar paketlendi, kusurlular ayrıldı; boş bantta bekledi.':res.unseen>0?'Bazı şişeler varlık istasyonunda algılanmadı. PLC onları izleyemedi. Bu durum ayırma işlemiyle aynı şey değildir.':'Hatalı satırlardaki 0 ve 1 değerlerine bak. Doluluk yüksekliği, hassasiyet, kapak mesafesi ve PLC kuralını yeniden değerlendir.'}</p>{res.passed&&<p><b>Çıkarım:</b> Doğru sensör, uygulamanın hedefini güvenilir biçimde algılar. Bir kalite kontrol hattında farklı fiziksel prensiplerle çalışan sensörler birlikte kullanılabilir.</p>}</div>{res.passed?<Report name="MeslekLab_Gorev02_Rapor.txt" lines={['Görev 02 – Kalite kontrol','Ayarlar: '+JSON.stringify(setup),...res.rows.map(row=>row.b.name+': '+label(row.decision)+' / '+(row.correct?'Doğru':'Hata'))]}/>:<button className="sl-primary" onClick={()=>go(0)}>Ayarları düzenle →</button>}</div>}
+   {tested===bottles.length&&<div className={'sl-result '+(res.passed?'success':'warn')} role="status"><div><h3>{res.passed?'Kalite kontrol sistemi çalışıyor!':res.errors+' test durumu beklenen sonucu vermedi.'}</h3><p>{res.passed?'Üç sağlam şişe paketlendi, dört kusurlu şişe ayrıldı, boş bantta beklenildi. Şişelerin tamamı doğru değerlendirildi.':'Hatalı satırlardaki sinyalleri incele ve ilgili istasyona geri dön.'}</p>{res.passed&&<p><b>Öğrendiklerin:</b> Optik sensörle varlığı, kapasitif sensörle seviyeyi, endüktif sensörle metal kapağı kontrol ettin. Farklı sensörlerin çıkışlarını birleştirerek bir kalite kontrol sistemi kurdun.</p>}</div>{res.passed?<Report name="MeslekLab_Gorev02_Rapor.txt" lines={['Görev 02 – Kalite kontrol','Ayarlar: '+JSON.stringify(setup),...res.rows.map(row=>row.b.name+': '+label(row.decision)+' / '+(row.correct?'Doğru':'Hata'))]}/>:<button className="sl-primary" onClick={()=>go(0)}>İstasyonları incele →</button>}</div>}
   </>}
  </div>
 }
